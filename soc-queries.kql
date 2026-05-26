@@ -1,0 +1,30 @@
+Syslog
+| where Facility in ("auth", "authpriv")
+| where SyslogMessage has "Failed password"
+| extend AttackerIP = extract("from ([0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3})", 1, SyslogMessage)
+| extend TargetUser = extract("for (invalid user )?([^ ]+)", 2, SyslogMessage)
+| summarize FailedLogins = count(), StartTime = min(TimeGenerated), EndTime = max(TimeGenerated) by AttackerIP, TargetUser, Computer
+| where FailedLogins > 5
+
+
+Syslog
+| where Facility in ("auth", "authpriv")
+| where SyslogMessage has "Failed password"
+| extend AttackerIP = extract("from ([0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3})", 1, SyslogMessage)
+| summarize TotalFailures = count() by AttackerIP, Computer
+| sort by TotalFailures desc
+
+// this simply asks: "Who is failing to log in the most?"
+
+
+
+Syslog
+| where Facility in ("auth", "authpriv")
+| where SyslogMessage has "Accepted password" or SyslogMessage has "Accepted publickey"
+| extend SourceIP = extract("from ([0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3})", 1, SyslogMessage)
+| extend TargetUser = extract("for ([^ ]+)", 1, SyslogMessage)
+| project TimeGenerated, Computer, TargetUser, SourceIP
+| sort by TimeGenerated desc
+
+// this is about successful login, who got it!!
+
